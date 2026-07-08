@@ -4,6 +4,14 @@ Windows-Desktop-Anwendung (WinForms, C# / .NET Framework 4.8) zur 3D-Simulation 
 Werkzeugwege einer 3-Achsen-CNC-Fräse anhand einer GCode-Datei. Die 3D-Darstellung nutzt
 einen eigenen Software-Renderer auf GDI+ – **ohne externe Pakete/NuGet**.
 
+## Download / Installation
+
+Fertige Installer findest du unter **[Releases](../../releases)**. Einfach die aktuelle
+`MasViewer.msi` herunterladen und ausführen – kein Kompilieren nötig. Voraussetzung ist
+Windows 10/11 mit .NET Framework 4.8 (standardmäßig vorhanden).
+
+Wer selbst kompilieren möchte, folgt dem Abschnitt „Build".
+
 ## Build
 
 1. `MasViewer.sln` in Visual Studio öffnen.

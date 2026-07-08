@@ -1,9 +1,10 @@
-
 Microsoft Visual Studio Solution File, Format Version 12.00
-# Visual Studio Version 17
-VisualStudioVersion = 17.0.31903.59
+# Visual Studio Version 18
+VisualStudioVersion = 18.7.11925.98 stable
 MinimumVisualStudioVersion = 10.0.40219.1
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "MasViewer", "MasViewer.csproj", "{7B2C9F41-1A2B-4C3D-9E5F-6A7B8C9D0E11}"
+EndProject
+Project("{54435603-DBB4-11D2-8724-00A0C9A8B90C}") = "ReleaseVersion", "..\ReleaseVersion\ReleaseVersion.vdproj", "{F3294C81-3170-7405-B00D-46CC00074974}"
 EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
@@ -15,8 +16,13 @@ Global
 		{7B2C9F41-1A2B-4C3D-9E5F-6A7B8C9D0E11}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{7B2C9F41-1A2B-4C3D-9E5F-6A7B8C9D0E11}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{7B2C9F41-1A2B-4C3D-9E5F-6A7B8C9D0E11}.Release|Any CPU.Build.0 = Release|Any CPU
+		{F3294C81-3170-7405-B00D-46CC00074974}.Debug|Any CPU.ActiveCfg = Debug
+		{F3294C81-3170-7405-B00D-46CC00074974}.Release|Any CPU.ActiveCfg = Release
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
+	EndGlobalSection
+	GlobalSection(ExtensibilityGlobals) = postSolution
+		SolutionGuid = {707CF759-C82D-4AA1-B583-CB1454B45E55}
 	EndGlobalSection
 EndGlobal
