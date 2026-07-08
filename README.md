@@ -1,30 +1,29 @@
-# MasViewer – WinForms Desktop-Version (C# / .NET Framework 4.8)
+# MasViewer – 3D GCode Simulation (3-Achsen CNC-Fräse)
 
-Vollwertige Windows-Desktop-Anwendung zur 3D-Simulation der Werkzeugwege einer
-3-Achsen-CNC-Fräse. Gleiche Funktion wie die Web-Version, aber reine .NET-Technologie
-mit eigenem Software-3D-Renderer auf GDI+ – **keine externen Pakete/NuGet**, damit
-sich das Projekt sauber kompilieren und als MSI paketieren lässt.
+Windows-Desktop-Anwendung (WinForms, C# / .NET Framework 4.8) zur 3D-Simulation der
+Werkzeugwege einer 3-Achsen-CNC-Fräse anhand einer GCode-Datei. Die 3D-Darstellung nutzt
+einen eigenen Software-Renderer auf GDI+ – **ohne externe Pakete/NuGet**.
 
-## Projekt öffnen und kompilieren (Visual Studio 2026)
+## Build
 
 1. `MasViewer.sln` in Visual Studio öffnen.
 2. Konfiguration `Release` / `Any CPU` wählen.
-3. Erstellen → Projektmappe erstellen (bzw. F6). Ergebnis: `bin\Release\net48\MasViewer.exe`.
+3. Erstellen (F6). Ergebnis: `bin\Release\net48\MasViewer.exe`.
 
-Voraussetzung: die .NET-Framework-4.8-Developer-Pack-Komponente (in VS über den
-Installer unter „.NET-Desktopentwicklung" enthalten). Zur Laufzeit genügt das
-.NET Framework 4.8, das auf Windows 10/11 bereits vorhanden ist.
+Voraussetzung: .NET-Framework-4.8-Developer-Pack (in Visual Studio über „.NET-Desktop­entwicklung"
+enthalten). Zur Laufzeit genügt das auf Windows 10/11 vorhandene .NET Framework 4.8.
 
-## Aufruf mit Datei-Parameter
+## Start
 
-Die EXE nimmt optional den Pfad einer GCode-Datei entgegen und lädt sie direkt:
+`MasViewer.exe` starten. Optional kann eine GCode-Datei als Parameter übergeben werden, die
+direkt geladen wird:
 
 ```
 MasViewer.exe C:\Teile\1001.nc
 ```
 
-Ohne Parameter startet die App mit einem Beispielprogramm. Dateien lassen sich außerdem
-jederzeit über „GCode-Datei öffnen …" laden.
+Ohne Parameter startet die App mit einem Beispielprogramm. Weitere Dateien lassen sich über
+„GCode-Datei öffnen …" laden.
 
 ## Funktionen
 
@@ -41,51 +40,41 @@ jederzeit über „GCode-Datei öffnen …" laden.
   **Min/Max von X, Y, Z** über das gesamte Programm; mitlaufende GCode-Liste
 - **Klick auf eine GCode-Zeile** positioniert die Simulation auf diese Zeile; mit Start
   läuft sie von dort weiter
+- **GCode bearbeiten und speichern:** „Bearbeiten" schaltet auf ein Textfeld um, „Übernehmen"
+  parst den geänderten Code neu; „Speichern" überschreibt die aktuelle Datei, „Speichern
+  unter …" legt eine neue Datei an
 - Ansicht: linke Maustaste drehen, rechte Maustaste verschieben, Mausrad zoomen
-- Tischebene bei Z = 0, Verfahrraum nach oben; Werkstück-Null standardmäßig Tischmitte auf
-  der Ebene; Maschinen-Null (M0) oben rechts. Achsen X rot / Y grün / Z blau
-- Unterstützte Befehle: G0/G1, G2/G3 (I/J/K oder R), G17/18/19, G20/G21, G90/G91,
-  **G53** (zeilenweise Fahrt in Maschinenkoordinaten, z. B. `G53 G0 Z0` = Rückzug auf
-  Maschinen-Null 150 mm über der Ebene), **Bohrzyklen G81/G82/G83/G73** mit **G80**
-  (Abbruch) und **G98/G99** (Rückzug auf Startniveau bzw. R-Ebene). Bohrzyklen werden als
-  Anfahren → R-Ebene → Bohren → Rückzug dargestellt; jede Bohrung ist eine eigene Operation.
 
-## Maschinenkonvention
+## Maschinen- und Nullpunkt-Konvention
 
 - Verfahrweg X 500 mm · Y 700 mm · Z 300 mm
-- X/Y-Nullpunkt in der Tischmitte (Fadenkreuz), Z-Null 300 mm über dem Tisch
-- Arbeitsraum: X ±250, Y ±350, Z 0..−300
+- Tischebene liegt bei Z = 0, der Verfahrraum reicht nach oben
+- **Maschinen-Null (M0):** obere rechte Tischecke, Z = 150 mm über der Ebene; die Simulation
+  startet dort (X 0, Y 0, Z 150)
+- **Werkstück-Null (GCode):** standardmäßig Tischmitte, Z = 0 auf der Ebene; per Eingabefeld frei setzbar
+- Achsrichtungen: +X nach rechts, +Y nach hinten/oben, +Z nach oben
+- Achsfarben: X rot · Y grün · Z blau
 
-## Dateien
+## Unterstützte GCode-Befehle
+
+- `G0`/`G1` – Eil- und Vorschubbewegungen (linear)
+- `G2`/`G3` – Kreisbögen (I/J/K oder R)
+- `G17`/`G18`/`G19` – Arbeitsebene (XY / XZ / YZ)
+- `G20`/`G21` – Einheiten (Zoll / mm)
+- `G90`/`G91` – Absolut- / Inkrementalmaß
+- `G53` – zeilenweise Fahrt in Maschinenkoordinaten (z. B. `G53 G0 Z0` = Rückzug auf Maschinen-Null)
+- Bohrzyklen `G81`/`G82`/`G83`/`G73` mit `G80` (Abbruch) und `G98`/`G99` (Rückzug auf
+  Startniveau bzw. R-Ebene); jede Bohrung ist eine eigene Operation
+- `S` – Drehzahl, `F` – Vorschub; Kommentare in `( … )` und nach `;`
+
+## Projektstruktur
 
 | Datei | Inhalt |
 |-------|--------|
 | `MasViewer.sln` / `MasViewer.csproj` | Projekt (SDK-Style, net48, WinForms) |
 | `Program.cs` | Einstiegspunkt, Startparameter |
-| `MainForm.cs` | Fenster, Bedienpanel, Simulationssteuerung |
+| `MainForm.cs` | Fenster, Bedienpanel, Simulationssteuerung, Bearbeiten/Speichern |
 | `Viewport3D.cs` | GDI+-3D-Ansicht (Kamera, Maus, Zeichnen) |
-| `GCodeParser.cs` | GCode-Parser inkl. Bogen-Tessellierung |
+| `GCodeParser.cs` | GCode-Parser inkl. Bögen und Bohrzyklen |
 | `Geometry.cs` | Vektor-/Matrix-Mathematik (Vec3, Mat4) |
 | `app.manifest` | High-DPI-Unterstützung, Windows-10/11-Kompatibilität |
-
-## MSI erstellen
-
-Empfohlen: das kostenlose **WiX Toolset** (v4/v5) oder die VS-Erweiterung
-„Microsoft Visual Studio Installer Projects" (Setup-Projekt). Grundschritte für ein
-Setup-Projekt:
-
-1. Erweiterung installieren, dann „Neues Projekt → Setup Project" zur Projektmappe hinzufügen.
-2. Unter „Application Folder" die Projektausgabe von MasViewer hinzufügen
-   (Add → Project Output → Primary Output).
-3. Optional Verknüpfungen (Startmenü/Desktop) anlegen.
-4. Setup-Projekt in `Release` erstellen → `.msi`.
-
-Da die App keine externen Abhängigkeiten hat, genügt es, `MasViewer.exe`
-(und optional Beispieldateien) einzubetten.
-
-## Hinweis
-
-Dieses Projekt wurde in einer Linux-Umgebung ohne .NET-Compiler erstellt und daher nicht
-vorkompiliert. Der GCode-Parser ist eine 1:1-Portierung der bereits getesteten Logik aus
-der Web-Version. Beim ersten Build in Visual Studio bitte auf eventuelle Compiler-Hinweise
-achten – melde sie mir, dann korrigiere ich sie gezielt.

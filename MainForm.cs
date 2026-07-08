@@ -101,6 +101,7 @@ namespace MasViewer
                         if (File.Exists(startupFile))
                         {
                             LoadProgram(File.ReadAllText(startupFile), Path.GetFileName(startupFile));
+                            _currentPath = startupFile;
                             loaded = true;
                         }
                     }
@@ -184,6 +185,16 @@ namespace MasViewer
             };
             panelRoot.Controls.Add(_lstGcode, 0, 1);
 
+            // Editier-Textfeld (liegt über der Liste, anfangs versteckt)
+            _txtEdit = new TextBox
+            {
+                Dock = DockStyle.Fill, Margin = new Padding(0), Visible = false,
+                Multiline = true, WordWrap = false, ScrollBars = ScrollBars.Both, AcceptsTab = true,
+                BackColor = Color.FromArgb(0x0e, 0x12, 0x18), ForeColor = CText,
+                BorderStyle = BorderStyle.None, Font = new Font("Consolas", 9f)
+            };
+            panelRoot.Controls.Add(_txtEdit, 0, 1);
+
             // Titel
             AddFull(new Label { Text = "MasViewer", ForeColor = CText, Font = new Font("Segoe UI", 14f, FontStyle.Bold), AutoSize = true }, 0);
             AddFull(new Label { Text = "3D GCode Simulation · 3-Achsen CNC", ForeColor = CMuted, AutoSize = true }, 0);
@@ -259,6 +270,14 @@ namespace MasViewer
             AddFull(_lblStat2, 0);
 
             AddSectionLabel("GCODE");
+            _btnEdit = MakeButton("Bearbeiten", false);
+            _btnSave = MakeButton("Speichern", false);
+            _btnEdit.Click += (s, e) => ToggleEdit();
+            _btnSave.Click += (s, e) => SaveCurrent();
+            AddFull(MakeButtonRow(_btnEdit, _btnSave), 2);
+            _btnSaveAs = MakeButton("Speichern unter …", false);
+            _btnSaveAs.Click += (s, e) => SaveAs();
+            AddFull(_btnSaveAs, 4);
         }
 
         private void AddFull(Control c, int topMargin)
@@ -432,13 +451,88 @@ namespace MasViewer
                 dlg.Filter = "GCode-Dateien (*.gcode;*.nc;*.tap;*.ngc;*.g;*.txt)|*.gcode;*.nc;*.tap;*.ngc;*.g;*.txt|Alle Dateien (*.*)|*.*";
                 if (dlg.ShowDialog(this) == DialogResult.OK)
                 {
-                    try { LoadProgram(File.ReadAllText(dlg.FileName), Path.GetFileName(dlg.FileName)); }
+                    try
+                    {
+                        LoadProgram(File.ReadAllText(dlg.FileName), Path.GetFileName(dlg.FileName));
+                        _currentPath = dlg.FileName;
+                        if (_editing) ApplyEdit();   // Editiermodus beenden
+                    }
                     catch (Exception ex)
                     {
                         MessageBox.Show("Datei konnte nicht geladen werden:\n" + ex.Message,
                             "MasViewer", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                     }
                 }
+            }
+        }
+
+        // ---------------- Bearbeiten / Speichern ----------------
+        private void ToggleEdit()
+        {
+            if (!_editing)
+            {
+                _editing = true;
+                _playing = false;
+                _txtEdit.Text = _rawText ?? "";
+                _txtEdit.Visible = true;
+                _txtEdit.BringToFront();
+                _lstGcode.Visible = false;
+                _btnEdit.Text = "Übernehmen";
+            }
+            else
+            {
+                ApplyEdit();
+            }
+        }
+
+        private void ApplyEdit()
+        {
+            if (!_editing) return;
+            _editing = false;
+            string text = _txtEdit.Text;
+            _txtEdit.Visible = false;
+            _lstGcode.Visible = true;
+            _btnEdit.Text = "Bearbeiten";
+            string name = _currentPath != null ? Path.GetFileName(_currentPath) : "Bearbeitet";
+            LoadProgram(text, name);
+        }
+
+        private void SaveCurrent()
+        {
+            if (_currentPath != null) SaveToPath(_currentPath);
+            else SaveAs();
+        }
+
+        private void SaveAs()
+        {
+            using (var dlg = new SaveFileDialog())
+            {
+                dlg.Filter = "GCode-Dateien (*.nc;*.gcode;*.tap;*.ngc;*.g;*.txt)|*.nc;*.gcode;*.tap;*.ngc;*.g;*.txt|Alle Dateien (*.*)|*.*";
+                dlg.FileName = _currentPath != null ? Path.GetFileName(_currentPath) : "programm.nc";
+                if (dlg.ShowDialog(this) == DialogResult.OK) SaveToPath(dlg.FileName);
+            }
+        }
+
+        private void SaveToPath(string path)
+        {
+            string text = _editing ? _txtEdit.Text : (_rawText ?? "");
+            try { File.WriteAllText(path, text); }
+            catch (Exception ex)
+            {
+                MessageBox.Show("Speichern fehlgeschlagen:\n" + ex.Message,
+                    "MasViewer", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
+            _currentPath = path;
+            if (_editing)
+            {
+                // Simulation mit gespeichertem Stand synchronisieren (Liste im Hintergrund)
+                LoadProgram(text, Path.GetFileName(path));
+            }
+            else
+            {
+                _rawText = text;
+                Text = "MasViewer – " + Path.GetFileName(path);
             }
         }
 
