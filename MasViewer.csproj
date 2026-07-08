@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net48</TargetFramework>
+    <UseWindowsForms>true</UseWindowsForms>
+    <LangVersion>latest</LangVersion>
+    <AssemblyName>MasViewer</AssemblyName>
+    <RootNamespace>MasViewer</RootNamespace>
+    <StartupObject>MasViewer.Program</StartupObject>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <Deterministic>true</Deterministic>
+    <Company>MAS</Company>
+    <Product>MasViewer</Product>
+    <AssemblyTitle>MasViewer – 3D GCode Simulation</AssemblyTitle>
+    <Version>1.0.0</Version>
+  </PropertyGroup>
+
+</Project>
