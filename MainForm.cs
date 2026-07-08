@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Diagnostics;
 using System.Drawing;
 using System.IO;
@@ -36,6 +36,7 @@ namespace MasViewer
         // Min/Max des gesamten Programms (Werkstückkoordinaten)
         private Vec3 _extMin, _extMax;
         private bool _hasExt;
+        private bool _suppressOffset;   // unterdrückt ApplyWorkOffset bei programmatischer Feldänderung
 
         // Simulation
         private GProgram _program;
@@ -69,6 +70,7 @@ namespace MasViewer
             ForeColor = CText;
             Width = 1240; Height = 800;
             StartPosition = FormStartPosition.CenterScreen;
+            WindowState = FormWindowState.Maximized;   // maximiert starten
             AutoScaleMode = AutoScaleMode.Dpi;
             Font = new Font("Segoe UI", 9f);
             MinimumSize = new Size(900, 600);
@@ -86,11 +88,11 @@ namespace MasViewer
                 try
                 {
                     int wsplit = _split.Width;
-                    int dist = 350;
-                    if (dist > wsplit - 330) dist = Math.Max(260, wsplit - 330);
+                    int dist = 400;
+                    if (dist > wsplit - 300) dist = Math.Max(340, wsplit - 300);
                     _split.SplitterDistance = dist;   // zuerst gültige Distanz
-                    _split.Panel1MinSize = 260;       // dann Mindestgrößen
-                    _split.Panel2MinSize = 320;
+                    _split.Panel1MinSize = 340;       // dann Mindestgrößen
+                    _split.Panel2MinSize = 300;
                 }
                 catch { }
                 bool loaded = false;
@@ -203,6 +205,10 @@ namespace MasViewer
             btnOpen.Click += (s, e) => OpenFile();
             AddFull(btnOpen, 10);
 
+            var btnSettings = MakeButton("⚙  Verfahrwege / Einstellungen", false);
+            btnSettings.Click += (s, e) => OpenSettings();
+            AddFull(btnSettings, 4);
+
             AddSectionLabel("STEUERUNG");
             _btnStart = MakeButton("▶ Start", true);
             _btnPause = MakeButton("⏸ Pause", false);
@@ -212,9 +218,9 @@ namespace MasViewer
             _btnStop.Click += (s, e) => ResetSim();
             AddFull(MakeButtonRow(_btnStart, _btnPause, _btnStop), 4);
 
-            _btnStep = MakeButton("⏭ Schritt", false);
-            _btnLine = MakeButton("⤓ Zeile", false);
-            _btnOp = MakeButton("▷ Operation", false);
+            _btnStep = MakeButton("Schritt", false);
+            _btnLine = MakeButton("Zeile", false);
+            _btnOp = MakeButton("Operation", false);
             _btnStep.Click += (s, e) => StepSegment();
             _btnLine.Click += (s, e) => StepLine();
             _btnOp.Click += (s, e) => StepOperation();
@@ -233,11 +239,11 @@ namespace MasViewer
             AddFull(MakeSliderRow("Fortschritt", _tbProgress, _lblProg), 2);
 
             // Werkstück-Nullpunkt
-            AddSectionLabel("NULLPUNKT (GCODE) – MM");
+            AddSectionLabel("GCODE-NULLPUNKT REL. MASCHINE – MM");
             var offRow = new TableLayoutPanel { AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink, ColumnCount = 3, RowCount = 1, Dock = DockStyle.Fill, Margin = new Padding(0) };
             for (int i = 0; i < 3; i++) offRow.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 33.34f));
-            _numX = MakeOffsetCell(offRow, 0, "X", CX, 0);
-            _numY = MakeOffsetCell(offRow, 1, "Y", CY, 0);
+            _numX = MakeOffsetCell(offRow, 0, "X", CX, (decimal)(-Machine.MX / 2.0));
+            _numY = MakeOffsetCell(offRow, 1, "Y", CY, (decimal)(-Machine.MY / 2.0));
             _numZ = MakeOffsetCell(offRow, 2, "Z", CZ, 0);
             AddFull(offRow, 2);
 
@@ -361,8 +367,9 @@ namespace MasViewer
             var cap = new Label { Text = axis, ForeColor = color, Dock = DockStyle.Top, Height = 16, TextAlign = ContentAlignment.MiddleCenter, Font = new Font("Segoe UI", 8f) };
             var num = new NumericUpDown
             {
-                Dock = DockStyle.Bottom, Minimum = -2000, Maximum = 2000, DecimalPlaces = 1, Increment = 1m,
-                Value = def, BackColor = Color.FromArgb(0x0e, 0x12, 0x18), ForeColor = CText,
+                Dock = DockStyle.Bottom, Minimum = -6000, Maximum = 6000, DecimalPlaces = 1, Increment = 1m,
+                Value = Math.Max(-6000m, Math.Min(6000m, def)),
+                BackColor = Color.FromArgb(0x0e, 0x12, 0x18), ForeColor = CText,
                 BorderStyle = BorderStyle.FixedSingle, TextAlign = HorizontalAlignment.Center
             };
             num.ValueChanged += (s, e) => ApplyWorkOffset();
@@ -371,10 +378,19 @@ namespace MasViewer
             return num;
         }
 
+        // Nullpunktfelder sind maschinenbezogen: X von der Ecke (Mitte = -MX/2), Y = -MY/2, Z ab Ebene.
+        // Szenen-Offset = Feldwert + halbe Tischgröße (X/Y), Z unverändert.
+        private Vec3 WorkOffsetFromFields()
+        {
+            return new Vec3((double)_numX.Value + Machine.MX / 2.0,
+                            (double)_numY.Value + Machine.MY / 2.0,
+                            (double)_numZ.Value);
+        }
+
         private void ApplyWorkOffset()
         {
-            if (_viewport == null) return;
-            _workOffset = new Vec3((double)_numX.Value, (double)_numY.Value, (double)_numZ.Value);
+            if (_viewport == null || _suppressOffset) return;
+            _workOffset = WorkOffsetFromFields();
             _viewport.SetWorkOffset(_workOffset);   // Fadenkreuz/Achsen
             if (_rawText != null)
             {
@@ -385,6 +401,43 @@ namespace MasViewer
                 _viewport.SetProgram(_program, false);   // Kamera beibehalten
                 UpdateToolAndHud();
             }
+        }
+
+        private void OpenSettings()
+        {
+            using (var dlg = new SettingsForm(Machine.MX, Machine.MY, Machine.MZ))
+            {
+                if (dlg.ShowDialog(this) == DialogResult.OK)
+                {
+                    Machine.MX = dlg.TravelX;
+                    Machine.MY = dlg.TravelY;
+                    Machine.MZ = dlg.TravelZ;
+                    Machine.Save();        // Verfahrwege dauerhaft speichern
+
+                    // Nullpunktfelder auf neue Tischmitte setzen (X/Y), Z beibehalten
+                    _suppressOffset = true;
+                    _numX.Value = Math.Max(_numX.Minimum, Math.Min(_numX.Maximum, (decimal)(-Machine.MX / 2.0)));
+                    _numY.Value = Math.Max(_numY.Minimum, Math.Min(_numY.Maximum, (decimal)(-Machine.MY / 2.0)));
+                    _suppressOffset = false;
+
+                    _workOffset = WorkOffsetFromFields();
+                    ReloadProgram(true);   // Tisch/Box + G53/Startposition neu, Kamera einpassen
+                }
+            }
+        }
+
+        // Programm mit aktuellem Rohtext und Offset neu aufbauen
+        private void ReloadProgram(bool refit)
+        {
+            if (_rawText != null)
+            {
+                _program = GCodeParser.Parse(_rawText, _workOffset);
+                RebuildCumLen();
+                if (_simIndex > _program.Moves.Count) _simIndex = _program.Moves.Count;
+            }
+            _viewport.SetWorkOffset(_workOffset);
+            _viewport.SetProgram(_program, refit);
+            UpdateToolAndHud();
         }
 
         private void RebuildCumLen()
@@ -539,7 +592,7 @@ namespace MasViewer
         private void LoadProgram(string text, string name)
         {
             _rawText = text;
-            _workOffset = new Vec3((double)_numX.Value, (double)_numY.Value, (double)_numZ.Value);
+            _workOffset = WorkOffsetFromFields();
             _program = GCodeParser.Parse(text, _workOffset);
             RebuildCumLen();
 
@@ -689,7 +742,7 @@ namespace MasViewer
         private void UpdateToolAndHud()
         {
             var moves = _program != null ? _program.Moves : null;
-            if (moves == null || moves.Count == 0) _toolPos = new Vec3(_workOffset.X, _workOffset.Y, Machine.ZeroZ);
+            if (moves == null || moves.Count == 0) _toolPos = new Vec3(_workOffset.X, _workOffset.Y, Machine.MZ);
             else if (_simIndex >= moves.Count) _toolPos = moves[moves.Count - 1].P1;
             else _toolPos = Vec3.Lerp(moves[_simIndex].P0, moves[_simIndex].P1, _simFrac);
 

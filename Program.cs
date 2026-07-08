@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Windows.Forms;
 
 namespace MasViewer
@@ -14,6 +14,8 @@ namespace MasViewer
         {
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
+
+            Machine.Load();   // gespeicherte Verfahrwege übernehmen
 
             string startupFile = (args != null && args.Length > 0) ? args[0] : null;
             Application.Run(new MainForm(startupFile));

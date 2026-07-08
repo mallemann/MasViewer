@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Text.RegularExpressions;
@@ -52,8 +52,8 @@ namespace MasViewer
             // Maschinen-Nullpunkt in Szenen-Koordinaten: obere rechte Ecke, Z = ZeroZ
             Vec3 M0 = new Vec3(Machine.MX / 2, Machine.MY / 2, Machine.ZeroZ);
 
-            // Startposition: Werkstück X0/Y0 (= Offset), Z = Maschinen-Null (150 mm über Tisch)
-            Vec3 pos = new Vec3(workOffset.X, workOffset.Y, Machine.ZeroZ);
+            // Startposition: Werkstück X0/Y0 (= Offset), Z = maximale Z-Höhe (Oberkante Verfahrraum)
+            Vec3 pos = new Vec3(workOffset.X, workOffset.Y, Machine.MZ);
             double unit = 1.0;      // Faktor auf mm (G21=1, G20=25.4)
             bool absolute = true;   // G90
             int plane = 17;         // G17 XY

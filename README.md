@@ -49,8 +49,8 @@ Ohne Parameter startet die App mit einem Beispielprogramm. Weitere Dateien lasse
 
 - Verfahrweg X 500 mm · Y 700 mm · Z 300 mm
 - Tischebene liegt bei Z = 0, der Verfahrraum reicht nach oben
-- **Maschinen-Null (M0):** obere rechte Tischecke, Z = 150 mm über der Ebene; die Simulation
-  startet dort (X 0, Y 0, Z 150)
+- **Maschinen-Null (M0):** obere rechte Tischecke, Z = 150 mm über der Ebene
+- Die Simulation startet bei X 0, Y 0 und der **maximalen Z-Höhe** (Oberkante des Verfahrraums)
 - **Werkstück-Null (GCode):** standardmäßig Tischmitte, Z = 0 auf der Ebene; per Eingabefeld frei setzbar
 - Achsrichtungen: +X nach rechts, +Y nach hinten/oben, +Z nach oben
 - Achsfarben: X rot · Y grün · Z blau

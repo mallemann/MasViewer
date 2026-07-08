@@ -1,17 +1,69 @@
-using System;
+﻿using System;
 using System.Drawing;
 using System.Drawing.Drawing2D;
+using System.Globalization;
+using System.IO;
 using System.Windows.Forms;
 
 namespace MasViewer
 {
-    /// <summary>Maschinenkonstanten (Verfahrwege in mm).</summary>
+    /// <summary>Maschinenmaße (Verfahrwege in mm). Werden in %AppData%\MasViewer gespeichert.</summary>
     public static class Machine
     {
-        public const double MX = 500;    // X-Verfahrweg
-        public const double MY = 700;    // Y-Verfahrweg
-        public const double MZ = 300;    // Z-Verfahrweg (Spezifikation)
-        public const double ZeroZ = 150; // Maschinen-Nullpunkt / Startposition in Z (mm über Tisch)
+        // Verfahrwege (zur Laufzeit über Einstellungen änderbar) – definieren Tisch/Box
+        public static double MX = 500;   // X-Verfahrweg
+        public static double MY = 700;   // Y-Verfahrweg
+        public static double MZ = 300;   // Z-Verfahrweg
+
+        // Maschinen-Nullpunkt / Startposition in Z (mm über Tisch), begrenzt auf den Z-Verfahrweg
+        public static double ZeroZ { get { return Math.Min(150.0, MZ); } }
+
+        private static double Clamp(double v) { return Math.Max(10, Math.Min(5000, v)); }
+
+        private static string SettingsPath()
+        {
+            string dir = Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "MasViewer");
+            return Path.Combine(dir, "machine.cfg");
+        }
+
+        /// <summary>Gespeicherte Verfahrwege laden (falls vorhanden).</summary>
+        public static void Load()
+        {
+            try
+            {
+                string p = SettingsPath();
+                if (!File.Exists(p)) return;
+                foreach (string line in File.ReadAllLines(p))
+                {
+                    int eq = line.IndexOf('=');
+                    if (eq <= 0) continue;
+                    string key = line.Substring(0, eq).Trim().ToUpperInvariant();
+                    double v;
+                    if (!double.TryParse(line.Substring(eq + 1).Trim(),
+                            NumberStyles.Any, CultureInfo.InvariantCulture, out v)) continue;
+                    if (key == "MX") MX = Clamp(v);
+                    else if (key == "MY") MY = Clamp(v);
+                    else if (key == "MZ") MZ = Clamp(v);
+                }
+            }
+            catch { }
+        }
+
+        /// <summary>Aktuelle Verfahrwege dauerhaft speichern.</summary>
+        public static void Save()
+        {
+            try
+            {
+                string p = SettingsPath();
+                Directory.CreateDirectory(Path.GetDirectoryName(p));
+                File.WriteAllText(p,
+                    "MX=" + MX.ToString(CultureInfo.InvariantCulture) + "\r\n" +
+                    "MY=" + MY.ToString(CultureInfo.InvariantCulture) + "\r\n" +
+                    "MZ=" + MZ.ToString(CultureInfo.InvariantCulture) + "\r\n");
+            }
+            catch { }
+        }
     }
 
     /// <summary>
@@ -106,7 +158,7 @@ namespace MasViewer
         private void ComputeBounds()
         {
             _bbMin = new Vec3(-Machine.MX / 2, -Machine.MY / 2, 0);
-            _bbMax = new Vec3(Machine.MX / 2, Machine.MY / 2, Machine.ZeroZ);
+            _bbMax = new Vec3(Machine.MX / 2, Machine.MY / 2, Machine.MZ);
             if (_program == null || _program.Moves.Count == 0) return;
             foreach (var m in _program.Moves)
             {
@@ -285,7 +337,7 @@ namespace MasViewer
         {
             double x0 = -Machine.MX / 2, x1 = Machine.MX / 2;
             double y0 = -Machine.MY / 2, y1 = Machine.MY / 2;
-            double z0 = 0, z1 = Machine.ZeroZ;
+            double z0 = 0, z1 = Machine.MZ;
             Vec3[] c =
             {
                 new Vec3(x0,y0,z0), new Vec3(x1,y0,z0), new Vec3(x1,y1,z0), new Vec3(x0,y1,z0),
