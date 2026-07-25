@@ -1,5 +1,9 @@
 # MasViewer – 3D GCode Simulation (3-Achsen CNC-Fräse)
 
+![GCode Viewer](TopImg.png)
+
+# MasViewer – 3D GCode Simulation (3-Achsen CNC-Fräse)
+
 Windows-Desktop-Anwendung (WinForms, C# / .NET Framework 4.8) zur 3D-Simulation der
 Werkzeugwege einer 3-Achsen-CNC-Fräse anhand einer GCode-Datei. Die 3D-Darstellung nutzt
 einen eigenen Software-Renderer auf GDI+ – **ohne externe Pakete/NuGet**.
