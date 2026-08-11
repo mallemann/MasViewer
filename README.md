@@ -90,3 +90,7 @@ Ohne Parameter startet die App mit einem Beispielprogramm. Weitere Dateien lasse
 | `GCodeParser.cs` | GCode-Parser inkl. Bögen und Bohrzyklen |
 | `Geometry.cs` | Vektor-/Matrix-Mathematik (Vec3, Mat4) |
 | `app.manifest` | High-DPI-Unterstützung, Windows-10/11-Kompatibilität |
+
+## Mehr Info und Projekte
+
+https://masdrive.ch/myprojects
