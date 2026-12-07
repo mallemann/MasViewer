@@ -4,8 +4,6 @@
 
 ![GCode Viewer](TopImg.png)
 
-# MasViewer – 3D G-code Simulation (3-Axis CNC Router)
-
 Windows desktop application (WinForms, C# / .NET Framework 4.8) for the 3D simulation of the
 tool paths of a 3-axis CNC router from a G-code file. The 3D view uses its own software
 renderer on GDI+ – **without external packages/NuGet**.
