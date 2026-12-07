@@ -1,3 +1,5 @@
+🇩🇪 **Deutsch** | 🇬🇧 [English](README.en.md)
+
 # MasViewer – 3D GCode Simulation (3-Achsen CNC-Fräse)
 
 ![GCode Viewer](TopImg.png)
